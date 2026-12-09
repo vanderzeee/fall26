@@ -97,8 +97,8 @@ async function setup() {
   paw = await loadImage("flower.PNG");
   flower = await loadImage("paw.PNG");
 
-  pur = await loadSound("purrr.mp3");
-  pipe = await loadSound("metal_pipe.mp3");
+  pur = new Audio("purrr.mp3");
+  pipe = new Audio("metal_pipe.mp3");
 
   
   bgm = new Audio("bgm.mp3");
