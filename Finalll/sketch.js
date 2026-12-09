@@ -1,324 +1,498 @@
-let paw, grab, car, carface, sideEYE;
-let boom;
- 
-let fish = [];
-let currentFrame = 0;
- 
-let bubble = [];
-//let catchi = true;
-let Ydistence = 50;
-//let Xdistence = 15;
- 
-let fishSize = 150;
-let baseSpeed = 0.6;
-let fastSpeed = 10;
-let minDis = 150;
-let maxDis = 450;
-let hoverRange = 70;
-let clickMin = 5;
-let clickMax = 20;
-let sideEyeT = 60;
-let tankEdge = 100;
- 
-let fishPos;
-let FishVel;
-let fishFacinL = true;
-let dash = false;
-let dashTarget;
- 
-let clickCount = 0;
-let clicks = 10;
-let sideEyeTimer = 0;
- 
+let pur;
+let bgm;        
+let pipe;      
+
+let body = [];      
+let tail = [];       
+let faceNormal = []; 
+let faceMad = [];    
+let faceHappi = [];  
+let arm = [];        
+let stopFace;        
+let paw;       
+let flower;        
+let particles = []; 
+
+let ready = false;      
+let started = false;    
+let state = "normal";   
+let showO_O = false;    
+let stopReason = "";    
+let tailSide = 0;       
+let handLevel = 0;      
+let happiStage = 0;     
+
+let isPetting = false;
+let lastPetTime = 0;    
+
+let petTime = 0;        
+let happiPet = 0;       
+let happiIdle = 0;      
+let madTimer = 0;       
+let stopTimer = 0;      
+let attackAlpha = 0;    
+
+let redClicks = 0;      
+let lastRedClick = 0;
+let tailClicks = 0;     
+let lastTailClick = 0;
+let madClicks = 0;      
+let madTarget = 1;      
+
+
+let redClicksToMad = 5;        
+let tailClicksToStop = 5;
+let madTime = 10;               
+let toHappiTime = 20;           
+let happiNeed = [15, 10, 10];   
+let happiTimeout = [10, 5, 5];  
+let stopShowTime = 3;           
+let bgmVolume = 0.3;           
+
+let gx, gy, gw, gh;
+
+let redArea = [
+  [0.10, 0.20, 0.88, 0.74]
+];
+let tailArea = [
+  //tail_down
+  [[0.04, 0.62, 0.13, 0.91], [0.10, 0.76, 0.67, 0.91]],
+  //tail_up
+  [[0.01, 0.05, 0.10, 0.60], [0.10, 0.04, 0.48, 0.19]]
+];
+
 async function setup() {
   createCanvas(windowWidth, windowHeight);
- 
-  paw = await loadImage("paw.PNG");
-  grab = await loadImage("grab.PNG");
-  car = await loadImage("Car.PNG");
-  carface = await loadImage("CarFace.PNG");
- 
-  fish[0] = await loadImage("fih1.PNG");
-  fish[1] = await loadImage("fih2.PNG");
-  fish[2] = await loadImage("fih3.PNG");
- 
-  sideEYE = await loadImage("SideEye.PNG");
-  boom = new Audio("BOOM.mp3"); 
- 
+  noCursor();
+  updateLayout();
+
+  body[0] = await loadImage("body_normal.PNG");
+  body[1] = await loadImage("body_happi.PNG");
+
+  tail[0] = await loadImage("tail_down.PNG");
+  tail[1] = await loadImage("tail_up.PNG");
+
+  faceNormal[0] = await loadImage("look.PNG");
+  faceNormal[1] = await loadImage("eye_close.PNG");
+
+  faceMad[0] = await loadImage("look_mad.PNG");
+  faceMad[1] = await loadImage("eye_close_mad.PNG");
+
+  faceHappi[0] = await loadImage("happi_1.PNG");
+  faceHappi[1] = await loadImage("happi_super.PNG");
+  faceHappi[2] = await loadImage("happy_annoyed.PNG");
+
+  stopFace = await loadImage("O.O.PNG");
+
+  arm[0] = await loadImage("arm_1.PNG");
+  arm[1] = await loadImage("arm_2.PNG");
+  arm[2] = await loadImage("arm_3.PNG");
+  arm[3] = await loadImage("arm_4.PNG");
+  arm[4] = await loadImage("arm_5.PNG");
+  arm[5] = await loadImage("arm_6.PNG");
+  arm[6] = await loadImage("arm_7.PNG");
+  arm[7] = await loadImage("arm_8.PNG");
+  arm[8] = await loadImage("arm_9.PNG");
+
+  paw = await loadImage("flower.PNG");
+  flower = await loadImage("paw.PNG");
+
+  pur = await loadSound("purrr.mp3");
+  pipe = await loadSound("metal_pipe.mp3");
+
   
-  fishPos = createVector(width / 2, height / 2);
-  FishVel = p5.Vector.random2D();
-  FishVel.setMag(baseSpeed);
- 
-  pickClicks();
- 
-  //frameRate(4);
- 
-  imageMode(CENTER);
-  angleMode(DEGREES);
+  bgm = new Audio("bgm.mp3");
+  bgm.loop = true;
+  bgm.volume = bgmVolume;
+
+  ready = true;
 }
- 
+
 function draw() {
-  background(181, 201, 235);
- 
-  //cat face
-  tint(255, 127);
-  image(car, width / 3, height - 200, 400, 400);
-  let faceX = width / 3;
-  let faceY = height - 200;
-  let maxShift = 15;
+  // loading not done yet
+  if (ready == false) {
+    background(255);
+    return;
+  }
 
-  let offsetX = map(mouseX, 0, width, -maxShift, maxShift);
-  let offsetY = map(mouseY, 0, height, -maxShift, maxShift);
+  let sec = min(deltaTime / 1000, 0.1);
 
-  image(carface, faceX + offsetX, faceY + offsetY, 400, 400);
+  
+  if (showO_O) {
+    background(0);
+  } else {
+    background(255);
+  }
+
+  checkPetting();
+  updateGame(sec);
+
+  drawCat();
+  drawParticles();
+  updatePurr();
+  updateBgm();
+  drawAttack(sec);
+  drawHand();
+}
+
+function checkPetting() {
+  
+  let mouseSpeed = dist(mouseX, mouseY, pmouseX, pmouseY);
+  if (mouseSpeed > 5 && inArea(redArea, mouseX, mouseY)) {
+    lastPetTime = millis();
+  }
+  
+  isPetting = millis() - lastPetTime < 300;
+
+  
+  if (millis() - lastTailClick > 3000) {
+    tailClicks = 0;
+  }
+  if (millis() - lastRedClick > 3000) {
+    redClicks = 0;
+  }
+}
+
+function updateGame(sec) {
+  
+  if (showO_O) {
+    stopTimer -= sec;
+    if (stopTimer <= 0) {
+      showO_O = false;
+      if (stopReason == "tab") {
+        
+      } else {
+        becomeMad(); 
+      }
+    }
+    return;
+  }
+
+  if (state == "normal") {
+    if (isPetting) {
+      petTime += sec;
+    }
+    if (petTime >= toHappiTime) {
+      enterHappi();
+    }
+  }
+
+  else if (state == "mad") {
+    madTimer -= sec;
+    if (madTimer <= 0) {
+      goNormal();
+    }
+  }
+
+  else if (state == "happi") {
+    if (isPetting) {
+      happiPet += sec;
+      happiIdle = 0; 
+      if (happiPet >= happiNeed[happiStage]) {
+        if (happiStage < 2) {
+          happiStage++;
+          happiPet = 0;
+        } else {
+          attack();
+        }
+      }
+    } else {
+      happiIdle += sec;
+      if (happiIdle >= happiTimeout[happiStage]) {
+        goNormal();
+      }
+    }
+  }
+}
+
+function enterHappi() {
+  state = "happi";
+  happiStage = 0;
+  happiPet = 0;
+  happiIdle = 0;
+  tailClicks = 0;
+  petTime = 0;
+}
+
+function becomeMad() {
+  state = "mad";
+  madTimer = madTime;
+  madClicks = 0;
+  madTarget = floor(random(1, 4)); // 1, 2 or 3
+  tailSide = 0;
+  tailClicks = 0;
+  redClicks = 0;
+  petTime = 0;
+  happiPet = 0;
+  happiIdle = 0;
+  happiStage = 0;
+}
+
+function startStop(reason) {
+  showO_O = true;
+  stopReason = reason;
+  stopTimer = stopShowTime;
+  tailClicks = 0;
+
+  // metal pipe sound
+  if (started) {
+    pipe.play();
+  }
+}
+
+function attack() {
+  attackAlpha = 255;
+  if (handLevel < 8) {
+    handLevel++;
+  }
+  showO_O = false;
+  goNormal();
+}
+
+function goNormal() {
+  state = "normal";
+  tailSide = 0; 
+  tailClicks = 0;
+  redClicks = 0;
+  petTime = 0;
+  happiPet = 0;
+  happiIdle = 0;
+  happiStage = 0;
+}
+
+function mousePressed() {
+  if (ready == false) {
+    return;
+  }
+  
+  if (started == false) {
+    started = true;
+    userStartAudio();
+  }
+  
+  spawnParticles();
+
+  if (showO_O) {
+    return;
+  }
+  
+  if (inArea(tailArea[tailSide], mouseX, mouseY)) {
+    tailSide = 1 - tailSide; // 0 <-> 1
+    tailClicks++;
+    lastTailClick = millis();
+    petTime = 0; 
+
+    if (state == "mad") {
+      countMadClick();
+    }
+    else if (state == "happi") {
+      if (happiStage < 2) {
+        
+        if (tailClicks >= 2) {
+          happiStage = 2;
+          happiPet = 0;
+          happiIdle = 0;
+          tailClicks = 0;
+        }
+      } else {
+        
+        if (tailClicks >= 3) {
+          attack();
+        }
+      }
+    }
+    else {
+      // normal
+      if (tailClicks >= tailClicksToStop) {
+        startStop("tail");
+      }
+    }
+    return;
+  }
+
  
-  //bubbles
-  for (let i = 0; i < bubble.length; i++) {
-    bubble[i].show();
-    bubble[i].update();
- 
-    if (bubble[i].pop == true) {
-      bubble.splice(i, 1);
+  if (inArea(redArea, mouseX, mouseY)) {
+    if (state == "normal") {
+      redClicks++;
+      lastRedClick = millis();
+      if (redClicks > redClicksToMad) {
+        becomeMad();
+      }
+    }
+    else if (state == "mad") {
+      countMadClick();
+    }
+  }
+}
+
+function countMadClick() {
+  madClicks++;
+  if (madClicks >= madTarget) {
+    attack();
+  }
+}
+
+window.addEventListener("visibilitychange", (event) => {
+  if (ready) {
+    if (showO_O && stopReason != "tab") {
+      return;
+    }
+    startStop("tab");
+  }
+});
+
+function drawCat() {
+  if (showO_O) {
+    image(stopFace, gx, gy, gw, gh);
+    return;
+  }
+
+  image(tail[tailSide], gx, gy, gw, gh);
+
+  if (state == "happi") {
+    image(body[1], gx, gy, gw, gh);
+  } else {
+    image(body[0], gx, gy, gw, gh);
+  }
+
+  image(Face(), gx, gy, gw, gh);
+}
+
+function Face() {
+  if (state == "happi") {
+    return faceHappi[happiStage];
+  }
+
+  let faceSet = faceNormal;
+  if (state == "mad") {
+    faceSet = faceMad;
+  }
+  if (isPetting) {
+    return faceSet[1];
+  }
+  return faceSet[0];
+}
+
+function drawAttack(sec) {
+  if (attackAlpha > 0) {
+    noStroke();
+    fill(255, 0, 0, attackAlpha);
+    rect(0, 0, width, height);
+    attackAlpha -= 255 * sec; 
+  }
+}
+
+function drawHand() {
+  let h = arm[handLevel];
+  let hw = gw * 0.2;             
+  let hh = hw * h.height / h.width;
+  image(h, mouseX - hw / 2, mouseY - hh / 2, hw, hh); 
+}
+
+function updatePurr() {
+  
+  let wantPurr = started && isPetting && state != "mad" && showO_O == false;
+
+  if (wantPurr && pur.isPlaying() == false) {
+    pur.play();
+  }
+  if (wantPurr == false && pur.isPlaying() == true) {
+    pur.pause();
+  }
+}
+
+function updateBgm() {
+  
+  let pBgm = started && state != "mad" && showO_O == false;
+
+  if (pBgm && bgm.paused) {
+    bgm.play().catch((err) => {
+      console.log("bgm could not play: " + err);
+    });
+  }
+  if (pBgm == false && bgm.paused == false) {
+    bgm.pause();
+  }
+}
+
+function spawnParticles() {
+  let amount = int(random(3, 10));
+  for (let i = 0; i < amount; i++) {
+    particles.push(new Particle(mouseX, mouseY));
+  }
+}
+
+function drawParticles() {
+  for (let i = 0; i < particles.length; i++) {
+    particles[i].update();
+    particles[i].show();
+
+    if (particles[i].gone == true) {
+      particles.splice(i, 1);
       i--;
     }
   }
- 
-  //fish
-  tint(255);
-  updateFish();
-  drawFish();
- 
-  //tank glass
-  stroke(255);
-  strokeWeight(100);
-  fill(181, 201, 235, 90);
-  rect(0, 0, windowWidth, windowHeight, 80);
- 
-  //cat hand
-  let r = map(mouseX, 0, width, 20, -20);
- 
-  let xdistence = map(r, 20, -20, -25, 25);
-  //let ydistence = map(r,-30, 30, -20,20)
-  stroke(0, 0, 0);
-  strokeWeight(134);
-  line(
-    mouseX + xdistence,
-    mouseY + Ydistence,
-    windowWidth / 2,
-    windowHeight + 100
-  );
- 
-  if (mouseIsPressed) {
-    push();
-    translate(mouseX, mouseY);
-    rotate(r);
-    image(grab, 0, 0, 180, 180);
-    pop();
-  } else {
-    push();
-    translate(mouseX, mouseY);
-    rotate(r);
-    image(paw, 0, 0, 180, 180);
-    pop();
-  }
- 
-  stroke(255);
-  strokeWeight(128);
-  line(
-    mouseX + xdistence,
-    mouseY + Ydistence,
-    windowWidth / 2,
-    windowHeight + 100
-  );
 }
- 
-// ---------------- FISH ------------- 
-function pickClicks() {
-  clicks = int(random(clickMin, clickMax));
-}
- 
-function updateFish() {
-  if (sideEyeTimer > 0) {
-    sideEyeTimer--;
-    if (sideEyeTimer == 0) {
-      clickCount = 0;
-      pickClicks(); 
-    }
-  }
-  checkForDash();
-  if (dash) {
-    dashToTarget();
-  } else {
-    wander();
-  }
- 
-  fishPos.add(FishVel);
-  bounceOffEdges();
- 
-  if (FishVel.x > 0.02) {
-    fishFacinL = false;
-  } else if (FishVel.x < -0.02) {
-    fishFacinL = true;
-  }
- 
-  if (frameCount % 20 == 0) {
-    currentFrame++;
-  }
-  if (currentFrame >= fish.length) {
-    currentFrame = 0;
-  }
-}
- 
 
-function wander() {
-  if (random(1) < 0.04) {
-    let a = random(-0.4, 0.4); 
-    let vx = FishVel.x * Math.cos(a) - FishVel.y * Math.sin(a);
-    let vy = FishVel.x * Math.sin(a) + FishVel.y * Math.cos(a);
-    FishVel.set(vx, vy);
-  }
-  FishVel.setMag(baseSpeed);
-}
- 
-function checkForDash() {
-  let d = dist(mouseX, mouseY, fishPos.x, fishPos.y);
-  if (!dash && d < hoverRange && mouseIsPressed) {
-    dash = true;
-    for (let tries = 0; tries < 30; tries++) {
-      let a = random(TWO_PI);
-      let howFar = random(minDis, maxDis);
-      let tx = fishPos.x + Math.cos(a) * howFar;
-      let ty = fishPos.y + Math.sin(a) * howFar;
- 
-      dashTarget = createVector(tx, ty);
- 
-      if (
-        tx > tankEdge &&
-        tx < width - tankEdge &&
-        ty > tankEdge &&
-        ty < height - tankEdge
-      ) {
-        break;
-      }
-    }
-    dashTarget.x = constrain(dashTarget.x, tankEdge, width - tankEdge);
-    dashTarget.y = constrain(dashTarget.y, tankEdge, height - tankEdge);
-  }
-}
-function dashToTarget() {
-  let toTarget = p5.Vector.sub(dashTarget, fishPos);
- 
-  if (toTarget.mag() < fastSpeed) {
-    dash = false;
-    FishVel = p5.Vector.random2D();
-    FishVel.setMag(baseSpeed);
-  } else {
-    toTarget.setMag(fastSpeed);
-    FishVel = toTarget;
-  }
-}
- 
-function bounceOffEdges() {
-  if (fishPos.x < tankEdge) {
-    fishPos.x = tankEdge;
-    FishVel.x *= -1;
-  }
-  if (fishPos.x > width - tankEdge) {
-    fishPos.x = width - tankEdge;
-    FishVel.x *= -1;
-  }
-  if (fishPos.y < tankEdge) {
-    fishPos.y = tankEdge;
-    FishVel.y *= -1;
-  }
-  if (fishPos.y > height - tankEdge) {
-    fishPos.y = height - tankEdge;
-    FishVel.y *= -1;
-  }
-}
- 
-function drawFish() {
-  push();
-  if (sideEyeTimer > 0) {
-    translate(fishPos.x + random(-2, 2), fishPos.y + random(-2, 2));
-    if (!fishFacinL) {
-      scale(-1, 1);
-    }
-    image(sideEYE, 0, 0, fishSize * 2, fishSize * 2);
-  } else {
-    translate(fishPos.x, fishPos.y);
-    if (!fishFacinL) {
-      scale(-1, 1);
-    }
-    image(fish[currentFrame], 0, 0, fishSize, fishSize);
-  }
-  pop();
-}
- 
-function mousePressed() {
-  // bubbles (your original code)
-  let randomOooo = int(random(3, 10));
-  for (let i = 0; i < randomOooo; i++) {
-    bubble.push(new oooo(mouseX, mouseY));
-  }
- 
-  if (sideEyeTimer == 0 && dist(mouseX, mouseY, fishPos.x, fishPos.y) < hoverRange) {
-    clickCount++;
-    if (clickCount >= clicks) {
-      sideEyeTimer = sideEyeT;
-      dash = false;
-      if (boom) {
-        boom.currentTime = 0;
-        boom.play();
-      }
-    }
-  }
-}
- 
-class oooo {
+class Particle {
   constructor(xpos, ypos) {
-    //position
     this.x = xpos;
     this.y = ypos;
-    //velocity
     this.velX = random(-2, 2);
     this.velY = random(-2, 2);
- 
-    this.size = random(3, 15);
- 
-    this.age = random(300, 800);
- 
-    this.pop = false;
+    this.size = random(20, 50);
+    this.age = random(100, 300);
+    this.gone = false;
+
+    if (state == "happi") {
+      this.img = flower;
+    } else {
+      this.img = paw;
+    }
   }
+
   update() {
     this.x += this.velX;
     this.y += this.velY;
- 
-    if (this.x > width - this.size / 2) {
-      this.velX = -this.velX;
-    }
-    if (this.x < this.size / 2) {
-      this.velX = -this.velX;
-    }
-    if (this.y > height - this.size / 2) {
-      this.velY = -this.velY;
-    }
-    if (this.y < this.size / 2) {
-      this.velY = -this.velY;
-    }
+
     if (this.age > 0) {
-      this.age -= 2;
+      this.age -= 1;
     } else {
-      this.pop = true;
+      this.gone = true;
     }
   }
- 
+
   show() {
-    //noStroke();
-    stroke(0, 80);
-    strokeWeight(0.5);
-    fill(255, 90);
-    ellipse(this.x, this.y, this.size);
+    let fade = map(this.age, 0, 60, 0, 255, true);
+    tint(255, fade);
+    image(this.img, this.x - this.size / 2, this.y - this.size / 2, this.size, this.size);
+    noTint();
   }
+}
+
+function updateLayout() {
+  gh = height;
+  gw = gh / 3 * 4;
+  if (gw > width) {
+    gw = width;
+    gh = gw / 4 * 3;
+  }
+  gx = (width - gw) / 2;
+  gy = (height - gh) / 2;
+}
+
+function inArea(areas, px, py) {
+  let nx = (px - gx) / gw;
+  let ny = (py - gy) / gh;
+  for (let a of areas) {
+    if (nx > a[0] && nx < a[2] && ny > a[1] && ny < a[3]) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+  updateLayout();
 }
